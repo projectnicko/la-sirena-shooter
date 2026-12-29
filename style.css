@@ -1,0 +1,1290 @@
+/* =========================================================================
+   La Sirena Space Shooter — USS Titan-A LCARS Interface Redesign
+   Exact Palette:
+     #000000 pure black | #0D2433 technical grid
+     #5E728D steel blue-grey | #9FB4D6 periwinkle-silver
+     #4DA6FF electric cyan | #7CE0F9 glowing ice-blue
+     #F39C73 warm peach | #F9E2AE pale cream-gold
+     #E85545 coral red | #F2EFE9 crisp off-white headers
+   ========================================================================= */
+
+:root {
+  --bg-black: #000000;
+  --grid-teal: #0D2433;
+  --steel: #5E728D;
+  --silver: #9FB4D6;
+  --cyan: #4DA6FF;
+  --ice: #7CE0F9;
+  --peach: #F39C73;
+  --cream: #F9E2AE;
+  --coral: #E85545;
+  --offwhite: #F2EFE9;
+  --font-lcars: "Antonio", "Oswald", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-black);
+  color: var(--offwhite);
+  font-family: var(--font-lcars);
+  letter-spacing: 0.05em;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.stage {
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background:
+    linear-gradient(var(--grid-teal) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-teal) 1px, transparent 1px),
+    var(--bg-black);
+  background-size: 32px 32px;
+}
+
+/* Portrait phone frame (9:16) on desktop */
+.game-shell {
+  position: relative;
+  height: min(96dvh, 900px);
+  aspect-ratio: 9 / 16;
+  max-width: 100%;
+  background: var(--bg-black);
+  border-radius: 26px;
+  overflow: hidden;
+  border: 2px solid var(--steel);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.9),
+    0 0 28px rgba(77, 166, 255, 0.16);
+}
+
+#gameCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* =========================================================================
+   Compact Top-Right Mute Button (Always Accessible)
+   ========================================================================= */
+.mute-btn {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  right: 9px;
+  z-index: 15;
+  border: none;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-family: var(--font-lcars);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #000000;
+  background: var(--silver);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.mute-btn.muted {
+  background: var(--steel);
+  color: #000000;
+  opacity: 0.85;
+}
+
+.mute-btn:active {
+  transform: scale(0.94);
+}
+
+/* =========================================================================
+   Slim USS Titan-A LCARS In-Game HUD
+   ========================================================================= */
+.hud-top {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: 9px;
+  right: 68px; /* Leaves clean space for Mute pill in top-right */
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 4;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.hud-top.hidden {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.hud-slim-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.8);
+  border-left: 6px solid var(--steel);
+  border-bottom: 2px solid var(--steel);
+  border-radius: 14px 4px 4px 14px;
+  padding: 3px 8px 3px 6px;
+}
+
+.hud-lcars-elbow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.hud-ship-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #000000;
+  background: var(--cyan);
+  padding: 1px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.06em;
+}
+
+.hud-sector-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #000000;
+  background: var(--silver);
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+
+.hud-metrics {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+
+.hud-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-k {
+  font-size: 10px;
+  color: var(--silver);
+}
+
+.metric-v {
+  color: var(--offwhite);
+}
+
+.hud-metric.dilithium .metric-gem,
+.hud-metric.dilithium .metric-v {
+  color: var(--cream);
+}
+
+.hud-metric.pod .metric-pod,
+.hud-metric.pod .metric-v {
+  color: var(--ice);
+}
+
+.mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #000000;
+  background: var(--steel);
+}
+
+.mode-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #000000;
+}
+
+.mode-badge.firing {
+  background: var(--peach);
+}
+
+.mode-badge.slow-mo {
+  background: var(--ice);
+  box-shadow: 0 0 10px rgba(124, 224, 249, 0.75);
+}
+
+/* =========================================================================
+   Vertical Hull / Shield Status Gauge (Left Edge)
+   ========================================================================= */
+.vertical-gauge {
+  position: absolute;
+  left: 8px;
+  top: 72px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 4px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.74);
+  border: 1px solid var(--steel);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.vertical-gauge.hidden {
+  opacity: 0;
+}
+
+.vg-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--silver);
+}
+
+.vg-track {
+  width: 10px;
+  height: 112px;
+  border-radius: 999px;
+  background: rgba(94, 114, 141, 0.28);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1px;
+}
+
+.vg-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--ice), var(--cyan));
+  box-shadow: 0 0 10px rgba(77, 166, 255, 0.65);
+  transition: height 0.14s ease-out, background 0.2s ease;
+}
+
+.vg-fill.warn {
+  background: linear-gradient(180deg, var(--cream), var(--peach));
+  box-shadow: 0 0 10px rgba(243, 156, 115, 0.7);
+}
+
+.vg-fill.danger {
+  background: var(--coral);
+  box-shadow: 0 0 12px rgba(232, 85, 69, 0.9);
+}
+
+.vg-pct {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+
+.vg-pct.danger {
+  color: var(--coral);
+}
+
+/* =========================================================================
+   Coral-Red LCARS Boss Health Bar
+   ========================================================================= */
+.boss-bar-wrap {
+  width: calc(100% + 58px); /* Spans cleanly across full width below top row */
+  background: rgba(0, 0, 0, 0.88);
+  border-radius: 12px;
+  border-left: 7px solid var(--coral);
+  border-right: 7px solid var(--coral);
+  border-top: 1px solid rgba(232, 85, 69, 0.55);
+  border-bottom: 1px solid rgba(232, 85, 69, 0.55);
+  box-shadow: 0 0 18px rgba(232, 85, 69, 0.35);
+  opacity: 0;
+  transform: translateY(-8px);
+  max-height: 0;
+  overflow: hidden;
+  padding: 0 8px;
+  border-top-width: 0;
+  border-bottom-width: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease, max-height 0.3s ease;
+}
+
+.boss-bar-wrap.visible {
+  opacity: 1;
+  transform: translateY(0);
+  max-height: 54px;
+  padding: 4px 8px 6px;
+  border-top-width: 1px;
+  border-bottom-width: 1px;
+}
+
+.boss-bar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.boss-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--coral);
+}
+
+.boss-extra {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--cream);
+  letter-spacing: 0.08em;
+}
+
+.boss-hp-text {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--offwhite);
+  font-variant-numeric: tabular-nums;
+}
+
+.boss-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(232, 85, 69, 0.22);
+  overflow: hidden;
+}
+
+.boss-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--coral), var(--peach));
+  box-shadow: 0 0 12px rgba(232, 85, 69, 0.8);
+  transition: width 0.1s linear;
+}
+
+/* Slow-mo bar */
+.slowmo-meter {
+  width: calc(100% + 58px);
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(124, 224, 249, 0.18);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.slowmo-meter.active {
+  opacity: 1;
+}
+
+.slowmo-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--cyan), var(--ice));
+  box-shadow: 0 0 10px var(--ice);
+}
+
+/* =========================================================================
+   Wave Toast, Coral-Red RED ALERT & Hint
+   ========================================================================= */
+.wave-banner {
+  position: absolute;
+  left: 34px;
+  right: 16px;
+  top: 22%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 4;
+  padding: 8px 12px;
+  border-radius: 16px 4px 16px 4px;
+  border-left: 7px solid var(--cyan);
+  border-right: 7px solid var(--peach);
+  background: rgba(0, 0, 0, 0.88);
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.wave-banner.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.wave-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--peach);
+}
+
+.wave-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--offwhite);
+}
+
+.red-alert-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 33%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+  padding: 14px 12px;
+  background: linear-gradient(
+    90deg,
+    rgba(232, 85, 69, 0.1) 0%,
+    rgba(232, 85, 69, 0.92) 20%,
+    rgba(232, 85, 69, 0.92) 80%,
+    rgba(232, 85, 69, 0.1) 100%
+  );
+  opacity: 0;
+  transform: scaleY(0.7);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.red-alert-banner.visible {
+  opacity: 1;
+  transform: scaleY(1);
+  animation: alertPulse 0.5s ease-in-out infinite alternate;
+}
+
+.alert-stripe {
+  height: 2px;
+  margin: 0 auto;
+  width: 82%;
+  background: linear-gradient(90deg, transparent, var(--offwhite), transparent);
+}
+
+.alert-title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #000000;
+  margin: 4px 0 2px;
+}
+
+.alert-sub {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--offwhite);
+  margin-bottom: 4px;
+}
+
+@keyframes alertPulse {
+  from { filter: brightness(0.92); }
+  to { filter: brightness(1.16); }
+}
+
+.start-hint {
+  position: absolute;
+  left: 34px;
+  right: 18px;
+  bottom: 18%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 4;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border-left: 6px solid var(--cyan);
+  border-right: 6px solid var(--peach);
+  background: rgba(0, 0, 0, 0.85);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.start-hint.hidden {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.hint-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--offwhite);
+}
+
+.hint-sub {
+  font-size: 12px;
+  color: var(--ice);
+  margin-top: 2px;
+}
+
+/* =========================================================================
+   3 Pop-Up LCARS Special Ability Buttons (Electric Cyan / Peach / Coral)
+   ========================================================================= */
+.ability-dock {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  opacity: 0;
+  transform: translateY(22px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ability-dock.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.ability-caption {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ice);
+  text-shadow: 0 1px 6px #000000;
+  pointer-events: none;
+}
+
+.ability-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.ability-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 18px 6px 18px 6px;
+  background: var(--cyan);
+  color: #000000;
+  font-family: var(--font-lcars);
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 0 14px rgba(124, 224, 249, 0.38);
+  transition: transform 0.1s ease, filter 0.15s ease, opacity 0.18s ease;
+}
+
+.ability-btn.peach {
+  background: var(--peach);
+  box-shadow: 0 0 14px rgba(243, 156, 115, 0.35);
+}
+
+.ability-btn.coral {
+  background: var(--coral);
+  box-shadow: 0 0 14px rgba(232, 85, 69, 0.4);
+}
+
+.ability-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.ability-btn:disabled {
+  background: var(--steel);
+  opacity: 0.42;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.ability-btn.active-glow {
+  box-shadow: 0 0 22px var(--ice);
+  outline: 2px solid var(--ice);
+}
+
+.ability-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.ability-sub {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
+.ability-count {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: #000000;
+  color: var(--cream);
+}
+
+/* =========================================================================
+   USS Titan-A LCARS Hangar Terminal (Pure Black + #0D2433 Technical Grid)
+   ========================================================================= */
+.hangar-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  background:
+    linear-gradient(rgba(13, 36, 51, 0.72) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 36, 51, 0.72) 1px, transparent 1px),
+    rgba(0, 0, 0, 0.9);
+  background-size: 22px 22px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.hangar-screen.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lcars-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 26px 8px 26px 8px;
+  border-left: 9px solid var(--steel);
+  border-top: 3px solid var(--steel);
+  border-bottom: 5px solid var(--silver);
+  border-right: 1px solid rgba(94, 114, 141, 0.45);
+  background: rgba(0, 0, 0, 0.65);
+  padding: 10px 10px 11px;
+  overflow-y: auto;
+}
+
+/* Curved Top Elbow Header */
+.lcars-elbow-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 54px; /* Clears Mute button in top right */
+}
+
+.lcars-elbow-cap {
+  background: var(--steel);
+  color: #000000;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 14px 3px 3px 3px;
+  flex-shrink: 0;
+}
+
+.lcars-bar-seg {
+  height: 10px;
+  border-radius: 999px;
+}
+
+.lcars-bar-seg.silver {
+  background: var(--silver);
+  width: 26px;
+}
+
+.lcars-bar-seg.peach {
+  background: var(--peach);
+  width: 14px;
+}
+
+.lcars-page-title {
+  margin-left: auto;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--offwhite);
+}
+
+/* Telemetry Strip */
+.telemetry-strip {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 0.75fr;
+  gap: 6px;
+}
+
+.tele-box {
+  background: rgba(13, 36, 51, 0.45);
+  border: 1px solid var(--steel);
+  border-radius: 10px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.tele-box.dilithium {
+  border-color: var(--peach);
+  background: rgba(243, 156, 115, 0.12);
+}
+
+.tele-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--silver);
+}
+
+.tele-box.dilithium .tele-label {
+  color: var(--peach);
+}
+
+.tele-val {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--offwhite);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tele-box.dilithium .tele-val {
+  color: var(--cream);
+}
+
+.tele-box .gem {
+  color: var(--peach);
+  margin-right: 3px;
+}
+
+/* Hangar Section Headings */
+.hangar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sec-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #000000;
+}
+
+.sec-pill.steel { background: var(--steel); }
+.sec-pill.silver { background: var(--silver); }
+.sec-pill.cyan { background: var(--cyan); }
+
+.sec-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cream);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sector Select 3-Tab Grid */
+.sector-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.sector-tab {
+  border: none;
+  border-radius: 14px 4px 14px 4px;
+  padding: 6px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  background: var(--steel);
+  color: #000000;
+  font-family: var(--font-lcars);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sector-tab.unlocked {
+  background: var(--silver);
+}
+
+.sector-tab.selected {
+  background: var(--peach);
+  box-shadow: 0 0 14px rgba(243, 156, 115, 0.45);
+}
+
+.sector-tab.locked {
+  background: rgba(94, 114, 141, 0.35);
+  color: var(--silver);
+  border: 1px dashed var(--steel);
+  cursor: not-allowed;
+}
+
+.sector-tab:active:not(.locked) {
+  transform: scale(0.96);
+}
+
+.sec-num {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  opacity: 0.85;
+}
+
+.sec-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+}
+
+.sec-status {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin-top: 1px;
+}
+
+/* Ship Hangar Selector (La Sirena vs USS Titan-A) */
+.ship-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.ship-pill {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  background: var(--steel);
+  color: #000000;
+  font-family: var(--font-lcars);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.ship-pill.available {
+  background: var(--silver);
+}
+
+.ship-pill.can-buy {
+  background: var(--cyan);
+  box-shadow: 0 0 12px rgba(77, 166, 255, 0.4);
+}
+
+.ship-pill.selected {
+  background: var(--peach);
+  box-shadow: 0 0 12px rgba(243, 156, 115, 0.45);
+}
+
+.ship-pill:disabled {
+  background: rgba(94, 114, 141, 0.35);
+  color: var(--silver);
+  border: 1px solid var(--steel);
+  cursor: not-allowed;
+}
+
+.ship-pill-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.ship-pill-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+/* Upgrade List */
+.upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.upgrade-row {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  background: rgba(13, 36, 51, 0.42);
+  border: 1px solid rgba(94, 114, 141, 0.55);
+  border-radius: 14px 6px 14px 6px;
+  padding: 7px 7px 7px 6px;
+}
+
+.upgrade-rail {
+  width: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.upgrade-rail.peach { background: var(--peach); }
+.upgrade-rail.cyan { background: var(--cyan); }
+.upgrade-rail.silver { background: var(--silver); }
+
+.upgrade-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.upgrade-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.upgrade-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--offwhite);
+}
+
+.upgrade-lvl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cream);
+}
+
+.upgrade-desc {
+  font-size: 11px;
+  color: var(--silver);
+  line-height: 1.15;
+}
+
+.upgrade-pips {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.pip {
+  height: 5px;
+  flex: 1;
+  border-radius: 999px;
+  background: rgba(94, 114, 141, 0.35);
+}
+
+.pip.filled {
+  background: var(--ice);
+  box-shadow: 0 0 8px rgba(124, 224, 249, 0.65);
+}
+
+.upgrade-buy-btn {
+  min-width: 74px;
+  border: none;
+  border-radius: 14px 5px 14px 5px;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--cyan);
+  color: #000000;
+  font-family: var(--font-lcars);
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 0 12px rgba(77, 166, 255, 0.35);
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.upgrade-buy-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.upgrade-buy-btn:disabled {
+  background: var(--steel);
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.buy-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.buy-cost {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+/* Primary Electric-Cyan Launch Pill */
+.hangar-footer {
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.launch-btn {
+  width: 100%;
+  border: none;
+  border-radius: 999px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(90deg, var(--cyan), var(--ice), var(--cyan));
+  color: #000000;
+  font-family: var(--font-lcars);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 0 22px rgba(77, 166, 255, 0.5);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.launch-btn:active {
+  transform: scale(0.97);
+}
+
+.launch-dot {
+  width: 14px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* =========================================================================
+   USS Titan-A LCARS End Screen (Mission Complete / Game Over)
+   ========================================================================= */
+.end-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background:
+    linear-gradient(rgba(13, 36, 51, 0.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 36, 51, 0.55) 1px, transparent 1px),
+    rgba(0, 0, 0, 0.84);
+  background-size: 24px 24px;
+  z-index: 12;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.end-screen.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.end-card {
+  width: 100%;
+  max-width: 345px;
+  padding: 16px 16px 18px;
+  border-radius: 24px 8px 24px 8px;
+  text-align: center;
+  background: #000000;
+  border-left: 8px solid var(--cyan);
+  border-right: 8px solid var(--peach);
+  border-top: 2px solid var(--steel);
+  border-bottom: 2px solid var(--steel);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.9), 0 0 26px rgba(77, 166, 255, 0.22);
+}
+
+.end-screen.gameover .end-card {
+  border-left-color: var(--coral);
+  border-right-color: var(--coral);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.9), 0 0 26px rgba(232, 85, 69, 0.32);
+}
+
+.end-lcars-top {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.end-seg {
+  height: 7px;
+  border-radius: 999px;
+}
+.end-seg.steel { flex: 1.5; background: var(--steel); }
+.end-seg.cyan { flex: 1.5; background: var(--cyan); }
+.end-seg.peach { flex: 1; background: var(--peach); }
+.end-seg.coral { flex: 0.6; background: var(--coral); }
+
+.end-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--peach);
+}
+
+.end-title {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--offwhite);
+  margin: 2px 0 4px;
+}
+
+.end-screen.gameover .end-title {
+  color: var(--coral);
+}
+
+.end-subtitle {
+  font-size: 13px;
+  color: var(--silver);
+  margin-bottom: 12px;
+}
+
+.end-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.stat-box {
+  background: rgba(13, 36, 51, 0.5);
+  border: 1px solid var(--steel);
+  border-radius: 10px;
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--silver);
+}
+
+.stat-num {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--offwhite);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-num.peach-text { color: var(--cream); }
+.stat-num.cyan-text { color: var(--ice); }
+
+.end-bank-pill {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--peach);
+  background: rgba(243, 156, 115, 0.12);
+  border: 1px solid var(--peach);
+  border-radius: 999px;
+  padding: 4px 10px;
+  margin-bottom: 12px;
+}
+
+.end-bank-pill strong {
+  color: var(--cream);
+}
+
+.end-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hangar-return-btn,
+.retry-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 999px;
+  font-family: var(--font-lcars);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #000000;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.hangar-return-btn {
+  background: var(--cyan);
+  box-shadow: 0 0 16px rgba(77, 166, 255, 0.4);
+}
+
+.retry-btn {
+  background: var(--peach);
+}
+
+.hangar-return-btn:active,
+.retry-btn:active {
+  transform: scale(0.97);
+}
+
+/* Edge-to-edge full-screen on phones */
+@media (max-width: 540px), (hover: none) and (pointer: coarse) {
+  .stage {
+    padding: 0;
+  }
+
+  .game-shell {
+    width: 100vw;
+    height: 100dvh;
+    aspect-ratio: auto;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+}
