@@ -91,6 +91,13 @@
         <span id="healthText" class="vg-pct">100%</span>
       </aside>
 
+      <!-- Dedicated Photon / Quantum Torpedo Launch Button (Always reachable in flight) -->
+      <button id="torpedoBtn" class="torpedo-btn hidden" type="button" aria-label="Launch Torpedo">
+        <span class="torp-kicker" id="torpTypeLabel">PHOTON</span>
+        <span class="torp-main">TORP</span>
+        <span class="torp-count" id="torpedoCount">3</span>
+      </button>
+
       <!-- Wave Announcement Toast -->
       <div id="waveBanner" class="wave-banner" aria-live="polite">
         <p id="waveKicker" class="wave-kicker">SECTOR 01 // WAVE 1</p>
@@ -108,7 +115,7 @@
       <!-- Starting Flight Hint -->
       <div id="startHint" class="start-hint hidden" aria-live="polite">
         <p class="hint-title">DRAG TO PILOT &bull; HOLD TO FIRE</p>
-        <p class="hint-sub">Lift finger for Slow-Mo &amp; Tactical Abilities</p>
+        <p class="hint-sub">Tap TORP (or Space) for Torpedoes &bull; Lift finger for Slow-Mo &amp; Abilities</p>
       </div>
 
       <!-- ===============================================================
@@ -194,20 +201,26 @@
             </div>
           </div>
 
-          <!-- VESSEL SELECT (La Sirena vs Unlockable USS Titan-A) -->
+          <!-- VESSEL SELECT (La Sirena vs Unlockable USS Titan-A with Ship Thumbnails) -->
           <div class="hangar-section">
             <div class="section-heading">
               <span class="sec-pill silver">STARSHIP BAY</span>
-              <span id="shipPerkLine" class="sec-sub">LA SIRENA &bull; AGILE FREIGHTER</span>
+              <span id="shipPerkLine" class="sec-sub">LA SIRENA &bull; PHOTON TORPEDOES</span>
             </div>
             <div class="ship-grid">
               <button id="selectSirenaBtn" class="ship-pill selected" type="button" data-ship="la_sirena">
-                <span class="ship-pill-name">LA SIRENA</span>
-                <span id="sirenaState" class="ship-pill-tag">EQUIPPED</span>
+                <img class="ship-thumb" src="sprites/la-sirena.png" alt="La Sirena" />
+                <span class="ship-pill-meta">
+                  <span class="ship-pill-name">LA SIRENA</span>
+                  <span id="sirenaState" class="ship-pill-tag">ACTIVE</span>
+                </span>
               </button>
               <button id="selectTitanBtn" class="ship-pill" type="button" data-ship="titan_a">
-                <span class="ship-pill-name">USS TITAN-A</span>
-                <span id="titanState" class="ship-pill-tag">UNLOCK &#9670; 45</span>
+                <img class="ship-thumb" src="sprites/titan-a.png" alt="USS Titan-A" />
+                <span class="ship-pill-meta">
+                  <span class="ship-pill-name">USS TITAN-A</span>
+                  <span id="titanState" class="ship-pill-tag">UNLOCK &#9670; 45</span>
+                </span>
               </button>
             </div>
           </div>
