@@ -1,8 +1,8 @@
 /* =========================================================================
-   La Sirena PWA Service Worker (v5 — Full Studio CGI Ship Sprite Pack)
+   La Sirena PWA Service Worker (v6 — 6 Sectors, Picard S2 Fleet & Enterprise-D)
    ========================================================================= */
 
-const CACHE_NAME = "la-sirena-v5";
+const CACHE_NAME = "la-sirena-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -16,15 +16,22 @@ const ASSETS = [
   "./icons/icon.svg",
   "./sprites/la-sirena.png",
   "./sprites/titan-a.png",
+  "./sprites/enterprise-d.png",
   "./sprites/romulan-scout.png",
   "./sprites/romulan-cloaker.png",
   "./sprites/syndicate-raider.png",
   "./sprites/borg-interceptor.png",
+  "./sprites/starfleet-reliant.png",
+  "./sprites/starfleet-inquiry.png",
   "./sprites/shrike.png",
   "./sprites/borg-sphere.png",
   "./sprites/borg-cube.png",
+  "./sprites/stargazer.png",
+  "./sprites/excelsior-ii.png",
+  "./sprites/borg-supercube.png",
   "./sprites/escape-pod.png",
   "./sprites/asteroid.png",
+  "./sprites/asteroid-2.png",
 ];
 
 self.addEventListener("install", (event) => {

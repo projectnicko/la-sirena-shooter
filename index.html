@@ -25,14 +25,22 @@
 </head>
 <body>
   <main class="stage">
-    <section class="game-shell" aria-label="La Sirena Vertical Space Shooter">
+    <section id="gameShell" class="game-shell" aria-label="La Sirena Vertical Space Shooter">
       <!-- Main 60 FPS Canvas -->
       <canvas id="gameCanvas"></canvas>
 
-      <!-- Always-available compact Mute button in the top-right corner -->
-      <button id="muteBtn" class="mute-btn" type="button" aria-label="Toggle Sound">
-        <span id="muteLabel">SFX ON</span>
-      </button>
+      <!-- Always-available compact Top-Right Controls (Pause + Music + SFX) -->
+      <div class="top-controls">
+        <button id="pauseBtn" class="ctrl-pill pause-pill hidden" type="button" aria-label="Pause Game">
+          <span>II</span>
+        </button>
+        <button id="musicBtn" class="ctrl-pill" type="button" aria-label="Toggle Music">
+          <span id="musicLabel">MUS</span>
+        </button>
+        <button id="muteBtn" class="ctrl-pill" type="button" aria-label="Toggle Sound Effects">
+          <span id="muteLabel">SFX</span>
+        </button>
+      </div>
 
       <!-- ===============================================================
            Slim USS Titan-A LCARS In-Game HUD
@@ -57,10 +65,22 @@
               <span class="metric-pod">&#9678;</span>
               <span id="podCount" class="metric-v">0</span>
             </span>
-            <span id="modeBadge" class="mode-badge">
-              <span class="mode-dot"></span>
-              <span id="modeText">IMPULSE</span>
-            </span>
+          </div>
+        </div>
+
+        <!-- Secondary Status Strip: Flight Mode, Combo Multiplier & Active Overcharge -->
+        <div class="hud-sub-strip">
+          <span id="modeBadge" class="mode-badge">
+            <span class="mode-dot"></span>
+            <span id="modeText">IMPULSE</span>
+          </span>
+          <div id="comboBadge" class="combo-badge hidden">
+            <span id="comboText" class="combo-text">x2 COMBO</span>
+            <span class="combo-bar"><span id="comboFill" class="combo-fill"></span></span>
+          </div>
+          <div id="overchargeBadge" class="overcharge-badge hidden">
+            <span>OVERCHARGE</span>
+            <span id="overchargeTimer">8.0s</span>
           </div>
         </div>
 
@@ -82,7 +102,16 @@
         </div>
       </header>
 
-      <!-- Clean Vertical Hull/Shield Gauge tucked cleanly along the left edge -->
+      <!-- Crew Comms Hail Toast -->
+      <aside id="commsBanner" class="comms-banner" aria-live="polite">
+        <div id="commsTag" class="comms-tag">PICARD</div>
+        <div class="comms-body">
+          <p id="commsSpeaker" class="comms-speaker">ADMIRAL PICARD // HAILING</p>
+          <p id="commsText" class="comms-text">Engage at impulse. Stay sharp.</p>
+        </div>
+      </aside>
+
+      <!-- Clean Vertical Hull/Shield Gauge -->
       <aside id="verticalGauge" class="vertical-gauge hidden" aria-hidden="true">
         <span class="vg-label">SHLD</span>
         <div class="vg-track">
@@ -91,7 +120,7 @@
         <span id="healthText" class="vg-pct">100%</span>
       </aside>
 
-      <!-- Dedicated Photon / Quantum Torpedo Launch Button (Always reachable in flight) -->
+      <!-- Dedicated Photon / Quantum Torpedo Launch Button -->
       <button id="torpedoBtn" class="torpedo-btn hidden" type="button" aria-label="Launch Torpedo">
         <span class="torp-kicker" id="torpTypeLabel">PHOTON</span>
         <span class="torp-main">TORP</span>
@@ -114,38 +143,68 @@
 
       <!-- Starting Flight Hint -->
       <div id="startHint" class="start-hint hidden" aria-live="polite">
-        <p class="hint-title">DRAG TO PILOT &bull; HOLD TO FIRE</p>
-        <p class="hint-sub">Tap TORP (or Space) for Torpedoes &bull; Lift finger for Slow-Mo &amp; Abilities</p>
+        <p class="hint-title">DRAG OR WASD TO PILOT &bull; HOLD TO FIRE</p>
+        <p class="hint-sub">TORP / Space: Torpedoes &bull; Lift Finger / 1-3: Slow-Mo &amp; Abilities &bull; P: Pause</p>
       </div>
 
       <!-- ===============================================================
            3 Pop-Up LCARS Special Ability Buttons (Appear on Finger Lift)
            =============================================================== -->
       <nav id="abilityDock" class="ability-dock" aria-label="Tactical Special Abilities">
-        <div class="ability-caption">TACTICAL OVERRIDE // SLOW-MO ACTIVE</div>
+        <div class="ability-caption">TACTICAL OVERRIDE // SLOW-MO ACTIVE (KEYS 1-3)</div>
         <div class="ability-row">
           <button id="btnShield" class="ability-btn" type="button" data-ability="shield">
             <span class="ability-name">SHIELD</span>
-            <span class="ability-sub">BUBBLE</span>
+            <span class="ability-sub">BUBBLE [1]</span>
             <span id="countShield" class="ability-count">2</span>
           </button>
 
           <button id="btnEmp" class="ability-btn peach" type="button" data-ability="emp">
             <span class="ability-name">EMP</span>
-            <span class="ability-sub">CLEAR FIRE</span>
+            <span class="ability-sub">CLEAR FIRE [2]</span>
             <span id="countEmp" class="ability-count">2</span>
           </button>
 
           <button id="btnMega" class="ability-btn coral" type="button" data-ability="mega">
             <span class="ability-name">MEGA</span>
-            <span class="ability-sub">PHASER</span>
+            <span class="ability-sub">PHASER [3]</span>
             <span id="countMega" class="ability-count">2</span>
           </button>
         </div>
       </nav>
 
       <!-- ===============================================================
-           USS Titan-A LCARS Hangar, Sector Select & Upgrades
+           LCARS Tactical Pause Overlay
+           =============================================================== -->
+      <div id="pauseScreen" class="pause-screen" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <div class="pause-card">
+          <div class="end-lcars-top">
+            <span class="end-seg steel"></span>
+            <span class="end-seg cyan"></span>
+            <span class="end-seg peach"></span>
+          </div>
+          <p class="end-kicker">LCARS // TACTICAL HOLD</p>
+          <h2 id="pauseTitle" class="pause-title">MISSION PAUSED</h2>
+          <p id="pauseSub" class="pause-sub">All helm &amp; weapons standing by</p>
+
+          <div class="pause-toggles">
+            <button id="pauseSfxBtn" class="toggle-chip" type="button">SFX: ON</button>
+            <button id="pauseMusicBtn" class="toggle-chip" type="button">MUSIC: ON</button>
+            <button id="pauseHapticsBtn" class="toggle-chip" type="button">HAPTICS: ON</button>
+            <button id="pauseHandBtn" class="toggle-chip" type="button">HUD: RIGHT</button>
+          </div>
+
+          <p class="pause-keys">KEYS: WASD / ARROWS MOVE &bull; SHIFT FIRE &bull; SPACE TORP &bull; 1/2/3 ABILITIES &bull; F SLOW-MO</p>
+
+          <div class="end-actions">
+            <button id="resumeBtn" class="hangar-return-btn" type="button">RESUME MISSION</button>
+            <button id="abortBtn" class="retry-btn coral-btn" type="button">ABORT TO HANGAR</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           USS Titan-A LCARS Hangar, 6 Sectors + Endless, 3 Ships & 5 Upgrades
            =============================================================== -->
       <section id="hangarScreen" class="hangar-screen visible" aria-label="Tactical Hangar">
         <div class="lcars-shell">
@@ -157,132 +216,208 @@
             <h1 class="lcars-page-title">TACTICAL HANGAR</h1>
           </div>
 
-          <!-- Career Telemetry & Dilithium Bank (Peach / Cream-Gold) -->
-          <div class="telemetry-strip">
-            <div class="tele-box dilithium">
-              <span class="tele-label">DILITHIUM BANK</span>
-              <span class="tele-val">
-                <span class="gem">&#9670;</span>
-                <span id="hangarDilithium">0</span>
-              </span>
+          <!-- Scrollable Hangar Body so Header & Launch stay crisp -->
+          <div class="hangar-scroll">
+            <!-- Career Telemetry & Dilithium Bank -->
+            <div class="telemetry-strip">
+              <div class="tele-box dilithium">
+                <span class="tele-label">DILITHIUM</span>
+                <span class="tele-val">
+                  <span class="gem">&#9670;</span>
+                  <span id="hangarDilithium">0</span>
+                </span>
+              </div>
+              <div class="tele-box">
+                <span class="tele-label">HIGH SCORE</span>
+                <span id="hangarBestScore" class="tele-val">0</span>
+              </div>
+              <div class="tele-box">
+                <span class="tele-label">MEDALS</span>
+                <span id="hangarMedals" class="tele-val">0/24</span>
+              </div>
+              <div class="tele-box">
+                <span class="tele-label">CLEARED</span>
+                <span id="hangarWins" class="tele-val">0</span>
+              </div>
             </div>
-            <div class="tele-box">
-              <span class="tele-label">HIGH SCORE</span>
-              <span id="hangarBestScore" class="tele-val">0</span>
-            </div>
-            <div class="tele-box">
-              <span class="tele-label">CLEARED</span>
-              <span id="hangarWins" class="tele-val">0</span>
-            </div>
-          </div>
 
-          <!-- SECTOR SELECT -->
-          <div class="hangar-section">
-            <div class="section-heading">
-              <span class="sec-pill steel">SECTOR SELECT</span>
-              <span id="sectorDescLine" class="sec-sub">DEEP SPACE &bull; BOSS: THE SHRIKE</span>
+            <!-- SECTOR SELECT (6 Campaign Sectors + Endless Mode) -->
+            <div class="hangar-section">
+              <div class="section-heading">
+                <span class="sec-pill steel">SECTOR SELECT</span>
+                <span id="sectorDescLine" class="sec-sub">DEEP SPACE &bull; BOSS: THE SHRIKE</span>
+              </div>
+              <div class="sector-grid">
+                <button class="sector-tab selected" type="button" data-sector="1" id="sectorBtn1">
+                  <span class="sec-num">SEC 01</span>
+                  <span class="sec-name">DEEP SPACE</span>
+                  <span class="sec-medals" id="sectorMedals1">&#9734;&#9734;&#9734;&#9734;</span>
+                  <span class="sec-status" id="sectorStatus1">SELECTED</span>
+                </button>
+                <button class="sector-tab locked" type="button" data-sector="2" id="sectorBtn2">
+                  <span class="sec-num">SEC 02</span>
+                  <span class="sec-name">RYTON NEBULA</span>
+                  <span class="sec-medals" id="sectorMedals2">&#9734;&#9734;&#9734;&#9734;</span>
+                  <span class="sec-status" id="sectorStatus2">LOCKED</span>
+                </button>
+                <button class="sector-tab locked" type="button" data-sector="3" id="sectorBtn3">
+                  <span class="sec-num">SEC 03</span>
+                  <span class="sec-name">BORG CUBE</span>
+                  <span class="sec-medals" id="sectorMedals3">&#9734;&#9734;&#9734;&#9734;</span>
+                  <span class="sec-status" id="sectorStatus3">LOCKED</span>
+                </button>
+                <button class="sector-tab locked" type="button" data-sector="4" id="sectorBtn4">
+                  <span class="sec-num">SEC 04</span>
+                  <span class="sec-name">STARGAZER</span>
+                  <span class="sec-medals" id="sectorMedals4">&#9734;&#9734;&#9734;&#9734;</span>
+                  <span class="sec-status" id="sectorStatus4">LOCKED</span>
+                </button>
+                <button class="sector-tab locked" type="button" data-sector="5" id="sectorBtn5">
+                  <span class="sec-num">SEC 05</span>
+                  <span class="sec-name">SOL STATION</span>
+                  <span class="sec-medals" id="sectorMedals5">&#9734;&#9734;&#9734;&#9734;</span>
+                  <span class="sec-status" id="sectorStatus5">LOCKED</span>
+                </button>
+                <button class="sector-tab locked" type="button" data-sector="6" id="sectorBtn6">
+                  <span class="sec-num">SEC 06</span>
+                  <span class="sec-name">JUPITER STORM</span>
+                  <span class="sec-medals" id="sectorMedals6">&#9734;&#9734;&#9734;&#9734;</span>
+                  <span class="sec-status" id="sectorStatus6">LOCKED</span>
+                </button>
+              </div>
+              <button class="endless-tab" type="button" data-sector="endless" id="sectorBtnEndless">
+                <span class="endless-left">
+                  <span class="endless-badge">RED ALERT</span>
+                  <span class="endless-title">FRONTIER DAY // ENDLESS SURVIVAL</span>
+                </span>
+                <span id="endlessBestTag" class="endless-meta">BEST WAVE 0</span>
+              </button>
             </div>
-            <div class="sector-grid">
-              <button class="sector-tab selected" type="button" data-sector="1" id="sectorBtn1">
-                <span class="sec-num">SEC 01</span>
-                <span class="sec-name">DEEP SPACE</span>
-                <span class="sec-status" id="sectorStatus1">ACTIVE</span>
-              </button>
-              <button class="sector-tab locked" type="button" data-sector="2" id="sectorBtn2">
-                <span class="sec-num">SEC 02</span>
-                <span class="sec-name">RYTON NEBULA</span>
-                <span class="sec-status" id="sectorStatus2">LOCKED</span>
-              </button>
-              <button class="sector-tab locked" type="button" data-sector="3" id="sectorBtn3">
-                <span class="sec-num">SEC 03</span>
-                <span class="sec-name">BORG CUBE</span>
-                <span class="sec-status" id="sectorStatus3">LOCKED</span>
-              </button>
-            </div>
-          </div>
 
-          <!-- VESSEL SELECT (La Sirena vs Unlockable USS Titan-A with Ship Thumbnails) -->
-          <div class="hangar-section">
-            <div class="section-heading">
-              <span class="sec-pill silver">STARSHIP BAY</span>
-              <span id="shipPerkLine" class="sec-sub">LA SIRENA &bull; PHOTON TORPEDOES</span>
-            </div>
-            <div class="ship-grid">
-              <button id="selectSirenaBtn" class="ship-pill selected" type="button" data-ship="la_sirena">
-                <img class="ship-thumb" src="sprites/la-sirena.png" alt="La Sirena" />
-                <span class="ship-pill-meta">
+            <!-- STARSHIP BAY (3 Playable Star Trek: Picard Hero Ships) -->
+            <div class="hangar-section">
+              <div class="section-heading">
+                <span class="sec-pill silver">STARSHIP BAY</span>
+                <span id="shipPerkLine" class="sec-sub">LA SIRENA &bull; AGILE FREIGHTER</span>
+              </div>
+              <div class="ship-grid three-ships">
+                <button id="selectSirenaBtn" class="ship-pill selected" type="button" data-ship="la_sirena">
+                  <img class="ship-thumb" src="sprites/la-sirena.png" alt="La Sirena" />
                   <span class="ship-pill-name">LA SIRENA</span>
                   <span id="sirenaState" class="ship-pill-tag">ACTIVE</span>
-                </span>
-              </button>
-              <button id="selectTitanBtn" class="ship-pill" type="button" data-ship="titan_a">
-                <img class="ship-thumb" src="sprites/titan-a.png" alt="USS Titan-A" />
-                <span class="ship-pill-meta">
-                  <span class="ship-pill-name">USS TITAN-A</span>
+                </button>
+                <button id="selectTitanBtn" class="ship-pill" type="button" data-ship="titan_a">
+                  <img class="ship-thumb" src="sprites/titan-a.png" alt="USS Titan-A" />
+                  <span class="ship-pill-name">TITAN-A</span>
                   <span id="titanState" class="ship-pill-tag">UNLOCK &#9670; 45</span>
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <!-- PERMANENT SHIP UPGRADES -->
-          <div class="hangar-section upgrades-section">
-            <div class="section-heading">
-              <span class="sec-pill cyan">SYSTEM UPGRADES</span>
-              <span class="sec-sub">PERMANENT &bull; AUTO-SAVED</span>
+                </button>
+                <button id="selectEnterpriseBtn" class="ship-pill" type="button" data-ship="enterprise_d">
+                  <img class="ship-thumb" src="sprites/enterprise-d.png" alt="USS Enterprise-D" />
+                  <span class="ship-pill-name">ENTERPRISE-D</span>
+                  <span id="enterpriseState" class="ship-pill-tag">UNLOCK &#9670; 110</span>
+                </button>
+              </div>
             </div>
 
-            <div class="upgrade-list">
-              <!-- Phasers -->
-              <div class="upgrade-row">
-                <div class="upgrade-rail peach"></div>
-                <div class="upgrade-info">
-                  <div class="upgrade-head">
-                    <span class="upgrade-name">PHASER ARRAY</span>
-                    <span id="lvlPhasers" class="upgrade-lvl">LV 1/5</span>
-                  </div>
-                  <p id="descPhasers" class="upgrade-desc">Twin pulse phasers</p>
-                  <div id="pipsPhasers" class="upgrade-pips"></div>
-                </div>
-                <button id="buyPhasers" class="upgrade-buy-btn" type="button" data-upgrade="phasers">
-                  <span class="buy-tag">UPGRADE</span>
-                  <span id="costPhasers" class="buy-cost">&#9670; 12</span>
-                </button>
+            <!-- 5 PERMANENT SHIP UPGRADES -->
+            <div class="hangar-section upgrades-section">
+              <div class="section-heading">
+                <span class="sec-pill cyan">SYSTEM UPGRADES</span>
+                <span class="sec-sub">PERMANENT &bull; AUTO-SAVED</span>
               </div>
 
-              <!-- Shields -->
-              <div class="upgrade-row">
-                <div class="upgrade-rail cyan"></div>
-                <div class="upgrade-info">
-                  <div class="upgrade-head">
-                    <span class="upgrade-name">DEFLECTOR SHIELDS</span>
-                    <span id="lvlShields" class="upgrade-lvl">LV 1/5</span>
+              <div class="upgrade-list">
+                <!-- Phasers -->
+                <div class="upgrade-row">
+                  <div class="upgrade-rail peach"></div>
+                  <div class="upgrade-info">
+                    <div class="upgrade-head">
+                      <span class="upgrade-name">PHASER ARRAY</span>
+                      <span id="lvlPhasers" class="upgrade-lvl">LV 1/5</span>
+                    </div>
+                    <p id="descPhasers" class="upgrade-desc">Twin pulse phasers</p>
+                    <div id="pipsPhasers" class="upgrade-pips"></div>
                   </div>
-                  <p id="descShields" class="upgrade-desc">100 max shield integrity</p>
-                  <div id="pipsShields" class="upgrade-pips"></div>
+                  <button id="buyPhasers" class="upgrade-buy-btn" type="button" data-upgrade="phasers">
+                    <span class="buy-tag">UPGRADE</span>
+                    <span id="costPhasers" class="buy-cost">&#9670; 12</span>
+                  </button>
                 </div>
-                <button id="buyShields" class="upgrade-buy-btn" type="button" data-upgrade="shields">
-                  <span class="buy-tag">UPGRADE</span>
-                  <span id="costShields" class="buy-cost">&#9670; 10</span>
-                </button>
-              </div>
 
-              <!-- Crystal Magnet -->
-              <div class="upgrade-row">
-                <div class="upgrade-rail silver"></div>
-                <div class="upgrade-info">
-                  <div class="upgrade-head">
-                    <span class="upgrade-name">CRYSTAL MAGNET</span>
-                    <span id="lvlMagnet" class="upgrade-lvl">LV 1/5</span>
+                <!-- Shields -->
+                <div class="upgrade-row">
+                  <div class="upgrade-rail cyan"></div>
+                  <div class="upgrade-info">
+                    <div class="upgrade-head">
+                      <span class="upgrade-name">DEFLECTOR SHIELDS</span>
+                      <span id="lvlShields" class="upgrade-lvl">LV 1/5</span>
+                    </div>
+                    <p id="descShields" class="upgrade-desc">100 max shield integrity</p>
+                    <div id="pipsShields" class="upgrade-pips"></div>
                   </div>
-                  <p id="descMagnet" class="upgrade-desc">130m Dilithium pull</p>
-                  <div id="pipsMagnet" class="upgrade-pips"></div>
+                  <button id="buyShields" class="upgrade-buy-btn" type="button" data-upgrade="shields">
+                    <span class="buy-tag">UPGRADE</span>
+                    <span id="costShields" class="buy-cost">&#9670; 10</span>
+                  </button>
                 </div>
-                <button id="buyMagnet" class="upgrade-buy-btn" type="button" data-upgrade="magnet">
-                  <span class="buy-tag">UPGRADE</span>
-                  <span id="costMagnet" class="buy-cost">&#9670; 10</span>
-                </button>
+
+                <!-- Crystal Magnet -->
+                <div class="upgrade-row">
+                  <div class="upgrade-rail silver"></div>
+                  <div class="upgrade-info">
+                    <div class="upgrade-head">
+                      <span class="upgrade-name">CRYSTAL MAGNET</span>
+                      <span id="lvlMagnet" class="upgrade-lvl">LV 1/5</span>
+                    </div>
+                    <p id="descMagnet" class="upgrade-desc">130m Dilithium pull</p>
+                    <div id="pipsMagnet" class="upgrade-pips"></div>
+                  </div>
+                  <button id="buyMagnet" class="upgrade-buy-btn" type="button" data-upgrade="magnet">
+                    <span class="buy-tag">UPGRADE</span>
+                    <span id="costMagnet" class="buy-cost">&#9670; 10</span>
+                  </button>
+                </div>
+
+                <!-- Torpedo Bay -->
+                <div class="upgrade-row">
+                  <div class="upgrade-rail coral"></div>
+                  <div class="upgrade-info">
+                    <div class="upgrade-head">
+                      <span class="upgrade-name">TORPEDO BAY</span>
+                      <span id="lvlTorpedoes" class="upgrade-lvl">LV 1/5</span>
+                    </div>
+                    <p id="descTorpedoes" class="upgrade-desc">3 torps &bull; standard yield</p>
+                    <div id="pipsTorpedoes" class="upgrade-pips"></div>
+                  </div>
+                  <button id="buyTorpedoes" class="upgrade-buy-btn" type="button" data-upgrade="torpedoes">
+                    <span class="buy-tag">UPGRADE</span>
+                    <span id="costTorpedoes" class="buy-cost">&#9670; 14</span>
+                  </button>
+                </div>
+
+                <!-- Tactical Systems -->
+                <div class="upgrade-row">
+                  <div class="upgrade-rail ice"></div>
+                  <div class="upgrade-info">
+                    <div class="upgrade-head">
+                      <span class="upgrade-name">TACTICAL SYSTEMS</span>
+                      <span id="lvlTactical" class="upgrade-lvl">LV 1/5</span>
+                    </div>
+                    <p id="descTactical" class="upgrade-desc">2 ability charges &bull; 2.5s slow-mo</p>
+                    <div id="pipsTactical" class="upgrade-pips"></div>
+                  </div>
+                  <button id="buyTactical" class="upgrade-buy-btn" type="button" data-upgrade="tactical">
+                    <span class="buy-tag">UPGRADE</span>
+                    <span id="costTactical" class="buy-cost">&#9670; 14</span>
+                  </button>
+                </div>
               </div>
+            </div>
+
+            <!-- Compact Hangar Ergonomics / Preferences Bar -->
+            <div class="hangar-prefs">
+              <button id="prefHapticsBtn" class="pref-chip" type="button">HAPTICS: ON</button>
+              <button id="prefHandBtn" class="pref-chip" type="button">HUD: RIGHT-HAND</button>
             </div>
           </div>
 
@@ -313,6 +448,26 @@
           <h1 class="end-title" id="endTitle">MISSION COMPLETE</h1>
           <p class="end-subtitle" id="endSubtitle">Sector secured.</p>
 
+          <!-- 4 Starfleet Mission Medals Strip -->
+          <div id="endMedalsRow" class="end-medals-row">
+            <div class="medal-chip" id="medalCleared">
+              <span class="medal-star">&#9733;</span>
+              <span class="medal-lbl">CLEARED</span>
+            </div>
+            <div class="medal-chip" id="medalHostiles">
+              <span class="medal-star">&#9733;</span>
+              <span class="medal-lbl">70% KILLS</span>
+            </div>
+            <div class="medal-chip" id="medalPods">
+              <span class="medal-star">&#9733;</span>
+              <span class="medal-lbl">ALL PODS</span>
+            </div>
+            <div class="medal-chip" id="medalUntouched">
+              <span class="medal-star">&#9733;</span>
+              <span class="medal-lbl">UNTOUCHED</span>
+            </div>
+          </div>
+
           <div class="end-stats">
             <div class="stat-box">
               <span class="stat-label">SCORE</span>
@@ -327,8 +482,8 @@
               <span class="stat-num peach-text" id="finalCrystals">+0</span>
             </div>
             <div class="stat-box">
-              <span class="stat-label">PODS BEAMED</span>
-              <span class="stat-num cyan-text" id="finalPods">0</span>
+              <span class="stat-label">MAX COMBO / PODS</span>
+              <span class="stat-num cyan-text" id="finalPods">x1 &bull; 0</span>
             </div>
           </div>
 
@@ -337,6 +492,7 @@
           </div>
 
           <div class="end-actions">
+            <button id="nextSectorBtn" class="next-sector-btn hidden" type="button">NEXT SECTOR &rarr;</button>
             <button id="hangarBtn" class="hangar-return-btn" type="button">HANGAR &amp; SECTORS</button>
             <button id="retryBtn" class="retry-btn" type="button">RETRY SECTOR</button>
           </div>

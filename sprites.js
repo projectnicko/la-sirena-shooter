@@ -58,20 +58,27 @@ window.SpriteBank = (() => {
 
   function init() {
     if (bank) return bank;
-    const asteroidSprite = loadSprite("./sprites/asteroid.png", 66, "#6a554c");
+    const asteroid1 = loadSprite("./sprites/asteroid.png", 66, "#6a554c");
+    const asteroid2 = loadSprite("./sprites/asteroid-2.png", 72, "#7d5438");
 
     bank = {
       laSirena: loadSprite("./sprites/la-sirena.png", 86, "#c8232d"),
       titanA: loadSprite("./sprites/titan-a.png", 86, "#cfd9e8"),
+      enterpriseD: loadSprite("./sprites/enterprise-d.png", 96, "#d9d4c7"),
       scout: loadSprite("./sprites/romulan-scout.png", 64, "#2db384"),
       cloaker: loadSprite("./sprites/romulan-cloaker.png", 72, "#46b8cc"),
       raider: loadSprite("./sprites/syndicate-raider.png", 76, "#8c4355"),
       borgInterceptor: loadSprite("./sprites/borg-interceptor.png", 74, "#2d5c42"),
+      starfleetReliant: loadSprite("./sprites/starfleet-reliant.png", 72, "#98a8bc"),
+      starfleetInquiry: loadSprite("./sprites/starfleet-inquiry.png", 76, "#6c7888"),
       shrike: loadSprite("./sprites/shrike.png", 214, "#262833"),
       borgSphere: loadSprite("./sprites/borg-sphere.png", 168, "#22332a"),
       borgCube: loadSprite("./sprites/borg-cube.png", 184, "#1e2e26"),
+      stargazer: loadSprite("./sprites/stargazer.png", 174, "#9fb4d6"),
+      excelsiorII: loadSprite("./sprites/excelsior-ii.png", 168, "#a6b8cc"),
+      borgSupercube: loadSprite("./sprites/borg-supercube.png", 206, "#182c20"),
       escapePod: loadSprite("./sprites/escape-pod.png", 38, "#dce6f2"),
-      asteroids: [asteroidSprite, asteroidSprite, asteroidSprite],
+      asteroids: [asteroid1, asteroid2],
     };
     return bank;
   }
