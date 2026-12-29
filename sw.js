@@ -1,8 +1,8 @@
 /* =========================================================================
-   La Sirena PWA Service Worker (v4 — Includes Audio & Sprite Texture Engine)
+   La Sirena PWA Service Worker (v5 — Full Studio CGI Ship Sprite Pack)
    ========================================================================= */
 
-const CACHE_NAME = "la-sirena-v4";
+const CACHE_NAME = "la-sirena-v5";
 const ASSETS = [
   "./",
   "./index.html",
@@ -14,6 +14,17 @@ const ASSETS = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon.svg",
+  "./sprites/la-sirena.png",
+  "./sprites/titan-a.png",
+  "./sprites/romulan-scout.png",
+  "./sprites/romulan-cloaker.png",
+  "./sprites/syndicate-raider.png",
+  "./sprites/borg-interceptor.png",
+  "./sprites/shrike.png",
+  "./sprites/borg-sphere.png",
+  "./sprites/borg-cube.png",
+  "./sprites/escape-pod.png",
+  "./sprites/asteroid.png",
 ];
 
 self.addEventListener("install", (event) => {
