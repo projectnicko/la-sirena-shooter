@@ -70,6 +70,10 @@
   const countEmp = document.getElementById("countEmp");
   const countMega = document.getElementById("countMega");
 
+  const torpedoBtn = document.getElementById("torpedoBtn");
+  const torpTypeLabel = document.getElementById("torpTypeLabel");
+  const torpedoCountEl = document.getElementById("torpedoCount");
+
   const hangarScreen = document.getElementById("hangarScreen");
   const hangarDilithium = document.getElementById("hangarDilithium");
   const hangarBestScore = document.getElementById("hangarBestScore");
@@ -452,7 +456,11 @@
     shieldBubbleDuration: 6.0,
     megaBeamDuration: 2.6,
     startingCharges: 2,
-    maxParticles: 260,
+    startingTorpedoes: 3,
+    maxTorpedoes: 8,
+    torpedoSpeed: 640,
+    torpedoSplashRadius: 108,
+    maxParticles: 280,
   };
 
   const state = {
@@ -495,6 +503,9 @@
       megaTimer: 0,
     },
 
+    torpedoes: CONFIG.startingTorpedoes,
+    torpedoCooldown: 0,
+
     ship: {
       x: LOGICAL_WIDTH / 2,
       y: logicalHeight * 0.74,
@@ -516,6 +527,8 @@
     stars: [],
     nebulae: [],
     phasers: [],
+    torpedoProjectiles: [],
+    torpedoPickups: [],
     enemyBullets: [],
     enemies: [],
     asteroids: [],
@@ -707,6 +720,8 @@
     state.timeScale = 1.0;
 
     state.phasers = [];
+    state.torpedoProjectiles = [];
+    state.torpedoPickups = [];
     state.enemyBullets = [];
     state.enemies = [];
     state.asteroids = [];
@@ -728,6 +743,7 @@
 
     hudTop.classList.add("hidden");
     verticalGauge.classList.add("hidden");
+    torpedoBtn.classList.add("hidden");
     startHint.classList.add("hidden");
     waveBanner.classList.remove("visible");
     redAlertBanner.classList.remove("visible");
@@ -846,6 +862,64 @@
   }
 
   // -------------------------------------------------------------------------
+  // 6B. PHOTON / QUANTUM TORPEDOES (Limited Ordnance + Rare Hostile Drops)
+  // -------------------------------------------------------------------------
+  function updateTorpedoUI() {
+    const visible = isPlayablePhase() && state.ship.alive;
+    const isQuantum = isTitanSelected();
+    torpedoBtn.classList.toggle("hidden", !visible);
+    torpedoBtn.classList.toggle("quantum", isQuantum);
+    torpTypeLabel.textContent = isQuantum ? "QUANTUM" : "PHOTON";
+    torpedoCountEl.textContent = String(state.torpedoes);
+    torpedoBtn.disabled = state.torpedoes <= 0 || state.torpedoCooldown > 0;
+  }
+
+  function launchTorpedo() {
+    if (!isPlayablePhase() || !state.ship.alive) return;
+    if (state.torpedoes <= 0 || state.torpedoCooldown > 0) return;
+
+    const isQuantum = isTitanSelected();
+    state.torpedoes -= 1;
+    state.torpedoCooldown = 0.42;
+
+    SFX.torpedoLaunch(isQuantum);
+    triggerShake(4, 0.14);
+
+    state.torpedoProjectiles.push({
+      x: state.ship.x,
+      y: state.ship.y - 34,
+      vx: 0,
+      vy: -CONFIG.torpedoSpeed,
+      isQuantum,
+      damage: isQuantum ? 20 : 16,
+      splashDamage: isQuantum ? 12 : 10,
+      age: 0,
+    });
+
+    spawnFloatingText(
+      state.ship.x,
+      state.ship.y - 46,
+      isQuantum ? "QUANTUM TORPEDO!" : "PHOTON TORPEDO!",
+      isQuantum ? "#7CE0F9" : "#F39C73"
+    );
+    updateTorpedoUI();
+  }
+
+  torpedoBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    launchTorpedo();
+  });
+  torpedoBtn.addEventListener("click", (e) => e.stopPropagation());
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && isPlayablePhase() && state.ship.alive) {
+      e.preventDefault();
+      launchTorpedo();
+    }
+  });
+
+  // -------------------------------------------------------------------------
   // 7. HIGH-DPI CANVAS & LAYERED SECTOR BACKGROUNDS
   // -------------------------------------------------------------------------
   function resizeCanvas() {
@@ -960,6 +1034,9 @@
     state.abilities.shieldTimer = 0;
     state.abilities.megaTimer = 0;
 
+    state.torpedoes = CONFIG.startingTorpedoes;
+    state.torpedoCooldown = 0;
+
     state.ship.x = LOGICAL_WIDTH / 2;
     state.ship.y = logicalHeight * 0.74;
     state.ship.targetX = state.ship.x;
@@ -977,6 +1054,8 @@
     state.ship.transportGlow = 0;
 
     state.phasers = [];
+    state.torpedoProjectiles = [];
+    state.torpedoPickups = [];
     state.enemyBullets = [];
     state.enemies = [];
     state.asteroids = [];
@@ -1005,6 +1084,7 @@
     showWaveBanner(sec.waves[0].kicker, sec.waves[0].title);
     updateHUD();
     updateAbilityDockUI();
+    updateTorpedoUI();
   }
 
   function showWaveBanner(kicker, title) {
@@ -1043,6 +1123,7 @@
 
     redAlertBanner.classList.remove("visible");
     abilityDock.classList.remove("visible");
+    torpedoBtn.classList.add("hidden");
     if (victory) bossBarWrap.classList.remove("visible");
 
     endScreen.classList.toggle("gameover", !victory);
@@ -1493,6 +1574,7 @@
       state.isTouching = false;
       state.abilities.megaTimer = 0;
       abilityDock.classList.remove("visible");
+      torpedoBtn.classList.add("hidden");
 
       spawnExplosion(
         state.ship.x,
@@ -1720,6 +1802,12 @@
       state.kills += 1;
       spawnCrystals(e.x, e.y, e.crystalCount);
       spawnFloatingText(e.x, e.y - 10, `+${e.scoreValue}`, "#F9E2AE");
+
+      // Low-rate rare Torpedo drop from destroyed hostiles
+      const dropChance = e.kind === "raider" || e.kind === "borg" ? 0.16 : 0.08;
+      if (Math.random() < dropChance) {
+        spawnTorpedoPickup(e.x, e.y);
+      }
     }
 
     state.enemies.splice(index, 1);
@@ -2093,6 +2181,170 @@
     }
   }
 
+  function spawnTorpedoPickup(x, y) {
+    state.torpedoPickups.push({
+      x: clamp(x, 45, LOGICAL_WIDTH - 45),
+      y,
+      vy: 74,
+      age: 0,
+      magnetized: false,
+    });
+  }
+
+  function detonateTorpedo(t) {
+    const pal = t.isQuantum
+      ? ["#7CE0F9", "#4DA6FF", "#F2EFE9", "#F9E2AE"]
+      : ["#F39C73", "#E85545", "#F9E2AE", "#F2EFE9"];
+
+    SFX.torpedoImpact();
+    spawnExplosion(t.x, t.y, pal, 38, CONFIG.torpedoSplashRadius, 11, false);
+    state.shockwaves.push({
+      x: t.x,
+      y: t.y,
+      radius: 10,
+      maxRadius: CONFIG.torpedoSplashRadius * 1.25,
+      life: 1.0,
+      color: t.isQuantum ? "#F2EFE9" : "#F9E2AE",
+    });
+
+    // Splash damage to all enemies in blast radius
+    for (let j = state.enemies.length - 1; j >= 0; j--) {
+      const e = state.enemies[j];
+      const d = dist(t.x, t.y, e.x, e.y);
+      if (d < CONFIG.torpedoSplashRadius + e.radius) {
+        e.hp -= d < 42 ? t.damage : t.splashDamage;
+        e.hitFlash = 1.0;
+        if (e.hp <= 0) destroyEnemy(j, true);
+      }
+    }
+
+    // Blast apart nearby asteroids
+    for (let k = state.asteroids.length - 1; k >= 0; k--) {
+      const a = state.asteroids[k];
+      if (dist(t.x, t.y, a.x, a.y) < CONFIG.torpedoSplashRadius + a.radius) {
+        a.hp -= t.damage;
+        if (a.hp <= 0) destroyAsteroid(k);
+      }
+    }
+
+    // Heavy damage to boss or Borg Cube generators
+    if (state.boss && state.phase === "boss" && state.boss.entered) {
+      if (dist(t.x, t.y, state.boss.x, state.boss.y) < CONFIG.torpedoSplashRadius + 75) {
+        damageBossCoreOrGenerators(t.damage * 1.15, t.x, t.y, true);
+      }
+    }
+  }
+
+  function updateTorpedoes(simDt, rawDt) {
+    if (state.torpedoCooldown > 0) {
+      state.torpedoCooldown = Math.max(0, state.torpedoCooldown - rawDt);
+      if (state.torpedoCooldown === 0) updateTorpedoUI();
+    }
+
+    for (let i = state.torpedoProjectiles.length - 1; i >= 0; i--) {
+      const t = state.torpedoProjectiles[i];
+      t.age += simDt;
+
+      // Gentle Star Trek tracking guidance toward nearest hostile or boss
+      let target = null;
+      let bestDist = 420;
+      for (const e of state.enemies) {
+        if (e.y < t.y + 40) {
+          const d = dist(t.x, t.y, e.x, e.y);
+          if (d < bestDist) { bestDist = d; target = e; }
+        }
+      }
+      if (!target && state.boss && state.phase === "boss" && state.boss.entered) {
+        target = state.boss;
+      }
+
+      if (target) {
+        const desiredX = ((target.x - t.x) / Math.max(1, dist(t.x, t.y, target.x, target.y))) * CONFIG.torpedoSpeed;
+        t.vx = lerp(t.vx, desiredX * 0.72, Math.min(1, simDt * 5.2));
+      }
+
+      t.x += t.vx * simDt;
+      t.y += t.vy * simDt;
+
+      // Sparkling plasma trail behind the torpedo
+      if (Math.random() < simDt * 75) {
+        addParticle({
+          x: t.x + randomRange(-4, 4),
+          y: t.y + 8,
+          vx: randomRange(-18, 18),
+          vy: randomRange(40, 110),
+          radius: randomRange(2.2, 4.4),
+          life: 0.85,
+          decay: 3.4,
+          drag: 1.5,
+          color: t.isQuantum ? "#7CE0F9" : "#F39C73",
+        });
+      }
+
+      let impacted = false;
+      for (const e of state.enemies) {
+        if (dist(t.x, t.y, e.x, e.y) < e.radius + 14) { impacted = true; break; }
+      }
+      if (!impacted) {
+        for (const a of state.asteroids) {
+          if (dist(t.x, t.y, a.x, a.y) < a.radius + 12) { impacted = true; break; }
+        }
+      }
+      if (!impacted && state.boss && state.phase === "boss" && state.boss.entered) {
+        if (Math.abs(t.x - state.boss.x) < 82 && Math.abs(t.y - state.boss.y) < 58) {
+          impacted = true;
+        }
+      }
+
+      if (impacted) {
+        detonateTorpedo(t);
+        state.torpedoProjectiles.splice(i, 1);
+      } else if (t.y < -30) {
+        state.torpedoProjectiles.splice(i, 1);
+      }
+    }
+
+    // Update floating Torpedo Pickups
+    const magnet = getMagnetStats();
+    for (let i = state.torpedoPickups.length - 1; i >= 0; i--) {
+      const p = state.torpedoPickups[i];
+      p.age += simDt;
+      let vx = Math.sin(p.age * 3) * 18;
+      let vy = p.vy;
+
+      if (state.ship.alive) {
+        const dx = state.ship.x - p.x;
+        const dy = state.ship.y - p.y;
+        const d = Math.hypot(dx, dy);
+
+        if (d < CONFIG.crystalPickupRadius + 8) {
+          if (state.torpedoes < CONFIG.maxTorpedoes) {
+            state.torpedoes += 1;
+            spawnFloatingText(p.x, p.y - 12, "+1 TORPEDO!", "#7CE0F9");
+          } else {
+            state.score += 250;
+            spawnFloatingText(p.x, p.y - 12, "MAX TORPS! +250", "#F9E2AE");
+          }
+          SFX.torpedoPickup();
+          spawnHitSparks(p.x, p.y, "#7CE0F9");
+          updateTorpedoUI();
+          state.torpedoPickups.splice(i, 1);
+          continue;
+        }
+
+        if (d < magnet.radius * 0.9 || p.magnetized) {
+          p.magnetized = true;
+          vx = (dx / Math.max(d, 1)) * 420;
+          vy = (dy / Math.max(d, 1)) * 420;
+        }
+      }
+
+      p.x += vx * simDt;
+      p.y += vy * simDt;
+      if (p.y > logicalHeight + 40) state.torpedoPickups.splice(i, 1);
+    }
+  }
+
   function updateMegaPhaserBeam(rawDt) {
     if (state.abilities.megaTimer <= 0 || !state.ship.alive) return;
 
@@ -2215,6 +2467,7 @@
       updateAsteroids(simDt);
       updateBoss(simDt, rawDt);
       updateCrystals(simDt);
+      updateTorpedoes(simDt, rawDt);
       updateRescuePods(simDt, rawDt);
       updateMegaPhaserBeam(rawDt);
     }
@@ -2424,10 +2677,11 @@
     ctx.fillStyle = bgGrad;
     ctx.fillRect(-18, -18, LOGICAL_WIDTH + 36, logicalHeight + 36);
 
-    // 2) Layered glowing nebula clouds
+    // 2) Rich volumetric layered glowing nebula clouds
     for (const neb of state.nebulae) {
-      const grad = ctx.createRadialGradient(neb.x, neb.y, 12, neb.x, neb.y, neb.radius);
+      const grad = ctx.createRadialGradient(neb.x, neb.y, 10, neb.x, neb.y, neb.radius);
       grad.addColorStop(0, neb.color);
+      grad.addColorStop(0.55, neb.color.replace(/[\d.]+\)$/, "0.08)"));
       grad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -2438,7 +2692,7 @@
     // Subtle Sector 3 Borg green energy lattice shimmer
     if (state.currentSector === 3) {
       ctx.save();
-      ctx.strokeStyle = `rgba(42, 220, 110, ${(0.045 + 0.02 * Math.sin(state.elapsed * 2)).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(42, 220, 110, ${(0.055 + 0.025 * Math.sin(state.elapsed * 2)).toFixed(3)})`;
       ctx.lineWidth = 1;
       const offset = (state.elapsed * 36) % 48;
       for (let y = offset; y < logicalHeight; y += 48) {
@@ -2450,7 +2704,7 @@
       ctx.restore();
     }
 
-    // 3) Parallax scrolling stars
+    // 3) Parallax scrolling stars with subtle cross-glints on bright foreground stars
     for (const star of state.stars) {
       const twinkle = 0.72 + 0.28 * Math.sin(state.elapsed * star.twinkleSpeed + star.twinklePhase);
       ctx.globalAlpha = star.baseAlpha * twinkle;
@@ -2458,6 +2712,7 @@
       if (star.streak) {
         const streakLen = star.size * (1.8 + 2.4 * state.timeScale);
         ctx.fillRect(star.x - star.size * 0.5, star.y - streakLen * 0.5, star.size, streakLen);
+        ctx.fillRect(star.x - star.size * 1.4, star.y - 0.5, star.size * 2.8, 1);
       } else {
         ctx.beginPath();
         ctx.arc(star.x, star.y, star.size * 0.55, 0, Math.PI * 2);
@@ -2466,9 +2721,10 @@
     }
     ctx.globalAlpha = 1;
 
-    // 4) Rescue pods, Dilithium crystals, Touch anchor
+    // 4) Rescue pods, Dilithium crystals, Torpedo pickups, Touch anchor
     drawRescuePods();
     drawCrystals();
+    drawTorpedoPickups();
     if (state.isTouching && isPlayablePhase()) drawTouchAnchor(state.pointerX, state.pointerY);
 
     // 5) Asteroids (Sector 2)
@@ -2479,8 +2735,9 @@
     drawParticles();
     drawMegaPhaserBeam();
 
-    // 7) Projectiles
+    // 7) Projectiles (Phasers, Photon/Quantum Torpedoes, Enemy fire)
     drawPhasers();
+    drawTorpedoes();
     drawEnemyBullets();
 
     // 8) Enemies & Boss
@@ -2521,38 +2778,38 @@
     const flameLen = (20 + (state.isTouching ? 8 : 0)) * flicker * boost;
 
     if (titan) {
-      [-23, 23].forEach((ex) => {
-        const grad = ctx.createLinearGradient(ex, 40, ex, 40 + flameLen);
+      [-28, 28].forEach((ex) => {
+        const grad = ctx.createLinearGradient(ex, 52, ex, 52 + flameLen);
         grad.addColorStop(0, "rgba(240, 252, 255, 0.98)");
-        grad.addColorStop(0.4, "rgba(77, 166, 255, 0.85)");
+        grad.addColorStop(0.4, "rgba(77, 166, 255, 0.88)");
         grad.addColorStop(1, "rgba(77, 166, 255, 0)");
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.moveTo(ex - 4, 40);
-        ctx.lineTo(ex + 4, 40);
-        ctx.lineTo(ex, 40 + flameLen);
+        ctx.moveTo(ex - 4.2, 52);
+        ctx.lineTo(ex + 4.2, 52);
+        ctx.lineTo(ex, 52 + flameLen);
         ctx.closePath();
         ctx.fill();
       });
     } else {
-      // Main central thruster flame + twin sleek rear fin jets
-      const grad = ctx.createLinearGradient(0, 28, 0, 28 + flameLen * 1.15);
+      // Main central engine block plume + twin subtle inner fin plasma jets
+      const grad = ctx.createLinearGradient(0, 36, 0, 36 + flameLen * 1.2);
       grad.addColorStop(0, "rgba(242, 252, 255, 0.98)");
-      grad.addColorStop(0.35, "rgba(124, 224, 249, 0.88)");
+      grad.addColorStop(0.35, "rgba(124, 224, 249, 0.9)");
       grad.addColorStop(1, "rgba(77, 166, 255, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(-5.5, 28);
-      ctx.lineTo(5.5, 28);
-      ctx.lineTo(0, 28 + flameLen * 1.15);
+      ctx.moveTo(-6, 36);
+      ctx.lineTo(6, 36);
+      ctx.lineTo(0, 36 + flameLen * 1.2);
       ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
 
-    // Draw pre-rendered 2x texture with crisp Sky Force-style drop shadow!
+    // Draw high-detail painted CGI sprite with crisp Sky Force-style drop shadow
     const sprite = titan ? SPRITES.titanA : SPRITES.laSirena;
-    drawSprite(sprite, ship.x, ship.y, titan ? 0.86 : 0.84, rot, scaleX, 1, true);
+    drawSprite(sprite, ship.x, ship.y, 1.0, rot, scaleX, 1, true);
 
     // Transporter shimmer aura when beaming a pod aboard
     if (ship.transportGlow > 0.05) {
@@ -2933,6 +3190,80 @@
     ctx.restore();
   }
 
+  function drawTorpedoes() {
+    if (state.torpedoProjectiles.length === 0) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    for (const t of state.torpedoProjectiles) {
+      const outer = t.isQuantum ? "#4DA6FF" : "#E85545";
+      const mid = t.isQuantum ? "#7CE0F9" : "#F39C73";
+      const flare = 16 + Math.sin(state.elapsed * 42 + t.age * 10) * 3;
+
+      // Iconic Star Trek glowing starburst Photon / Quantum Torpedo flare
+      ctx.save();
+      ctx.translate(t.x, t.y);
+
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, flare * 1.45);
+      glow.addColorStop(0, "#ffffff");
+      glow.addColorStop(0.35, mid);
+      glow.addColorStop(0.7, outer);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, flare * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp 4-point star flare spikes
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-flare * 1.25, 0);
+      ctx.lineTo(flare * 1.25, 0);
+      ctx.moveTo(0, -flare * 1.45);
+      ctx.lineTo(0, flare * 1.45);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawTorpedoPickups() {
+    if (state.torpedoPickups.length === 0) return;
+    for (const p of state.torpedoPickups) {
+      const pulse = 1 + 0.14 * Math.sin(state.elapsed * 9 + p.age * 5);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      // Pulsing LCARS ordnance beacon ring
+      ctx.strokeStyle = "#E85545";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 17 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Glowing torpedo warhead canister
+      ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 13);
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.45, "#F39C73");
+      g.addColorStop(1, "rgba(232, 85, 69, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.font = "700 10px 'Antonio', 'Arial Narrow', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#F9E2AE";
+      ctx.fillText("TORP", p.x, p.y + 27);
+      ctx.restore();
+    }
+  }
+
   function drawEnemyBullets() {
     if (state.enemyBullets.length === 0) return;
     ctx.save();
@@ -3041,29 +3372,20 @@
         ctx.restore();
       }
 
-      ctx.translate(pod.x, pod.y);
-      ctx.rotate(Math.sin(pod.driftPhase) * 0.16);
-      ctx.fillStyle = "#F2EFE9";
-      ctx.beginPath();
-      ctx.moveTo(0, -15);
-      ctx.lineTo(11, -7);
-      ctx.lineTo(11, 8);
-      ctx.lineTo(0, 15);
-      ctx.lineTo(-11, 8);
-      ctx.lineTo(-11, -7);
-      ctx.closePath();
-      ctx.fill();
+      // Draw high-detail painted CGI Federation Escape Pod sprite
+      drawSprite(SPRITES.escapePod, pod.x, pod.y, 1.0, Math.sin(pod.driftPhase) * 0.16, 1, 1, true);
 
-      ctx.fillStyle = "#5E728D";
-      ctx.fillRect(-7, -4, 14, 8);
-      ctx.fillStyle = "#F9E2AE";
-      ctx.fillRect(-5, -1.5, 10, 3);
-
+      // Blinking amber distress beacon on top of the pod
       if (Math.sin(state.elapsed * 10) > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
         ctx.fillStyle = "#F39C73";
+        ctx.shadowColor = "#F39C73";
+        ctx.shadowBlur = 12;
         ctx.beginPath();
-        ctx.arc(0, -10, 2.7, 0, Math.PI * 2);
+        ctx.arc(pod.x, pod.y - 4, 3.6, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
 
