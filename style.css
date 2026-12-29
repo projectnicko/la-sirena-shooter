@@ -310,6 +310,99 @@ body {
 }
 
 /* =========================================================================
+   Dedicated Photon / Quantum Torpedo Launch Pill (Right Edge, Thumb-Reach)
+   ========================================================================= */
+.torpedo-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 92px;
+  z-index: 7;
+  width: 66px;
+  padding: 7px 6px;
+  border: 2px solid var(--cream);
+  border-radius: 18px 6px 18px 6px;
+  background: linear-gradient(180deg, var(--peach), var(--coral));
+  color: #000000;
+  font-family: var(--font-lcars);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 0 18px rgba(232, 85, 69, 0.55);
+  transition: transform 0.1s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.torpedo-btn.quantum {
+  border-color: var(--ice);
+  background: linear-gradient(180deg, var(--ice), var(--cyan));
+  box-shadow: 0 0 18px rgba(77, 166, 255, 0.65);
+}
+
+.torpedo-btn.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.85);
+}
+
+.torpedo-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.torpedo-btn:disabled {
+  background: var(--steel);
+  border-color: rgba(159, 180, 214, 0.4);
+  opacity: 0.42;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.torp-kicker {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.torp-main {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.05;
+}
+
+.torp-count {
+  margin-top: 1px;
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #000000;
+  color: var(--cream);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hangar Ship Preview Thumbnails */
+.ship-thumb {
+  width: 32px;
+  height: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+}
+
+.ship-pill-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* =========================================================================
    Coral-Red LCARS Boss Health Bar
    ========================================================================= */
 .boss-bar-wrap {
